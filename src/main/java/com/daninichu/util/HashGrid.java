@@ -31,8 +31,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
      * and a default load factor of 0.9.
      */
     public HashGrid(){
-        this.loadFactor = 0.9f;
-        init(16);
+        this(16, 0.9f);
     }
 
     /**
@@ -58,7 +57,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         if(!(0 < loadFactor && loadFactor < 1))
             throw new IllegalArgumentException("Illegal load factor: " + loadFactor);
         this.loadFactor = loadFactor;
-        init(Integer.highestOneBit(initialCapacity - 1) << 1);
+        init(Integer.highestOneBit((int) Math.ceil(initialCapacity / loadFactor) - 1) << 1);
     }
 
     /**
@@ -106,7 +105,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
     }
 
     private static int hash(long key){
-        key *= 0xff57afd7ed558ccdL;
+        key *= 0xFF57AFD7ED558CCDL;
         return (int) (key ^ (key >>> 32));
     }
 
@@ -221,7 +220,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         long[] keys = this.keys;
         Object[] values = this.values;
 
-        int oldCapacity = keys.length;
+        int oldCapacity = distances.length;
         init(newCapacity);
         if(size != 0){
             int mask = this.mask;
@@ -390,9 +389,11 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
 
     @Override
     public void clear(){
-        Arrays.fill(distances, 0);
-        Arrays.fill(values, null);
-        size = 0;
+        if(size != 0){
+            Arrays.fill(distances, 0);
+            Arrays.fill(values, null);
+            size = 0;
+        }
     }
 
     @Override
