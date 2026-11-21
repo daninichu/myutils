@@ -24,6 +24,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
     private Object[] values;
 
     private int size, threshold, mask;
+    private byte shift;
     private final float loadFactor;
 
     /**
@@ -52,7 +53,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
      *         or if {@code loadFactor} does not satisfy {@code 0 < loadFactor && loadFactor < 1}.
      */
     public HashGrid(int initialCapacity, float loadFactor){
-        if(initialCapacity < 2)
+        if(initialCapacity < 1)
             throw new IllegalArgumentException("Illegal initial capacity: " + initialCapacity);
         if(!(0 < loadFactor && loadFactor < 1))
             throw new IllegalArgumentException("Illegal load factor: " + loadFactor);
@@ -89,7 +90,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         keys = new long[capacity];
         values = new Object[capacity];
         threshold = (int) (capacity * loadFactor);
-        mask = capacity - 1;
+        shift = (byte) Long.numberOfLeadingZeros(mask = capacity - 1);
     }
 
     private static long pack(int x, int y){
@@ -104,9 +105,8 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         return (int) key;
     }
 
-    private static int hash(long key){
-        key *= 0xFF57AFD7ED558CCDL;
-        return (int) (key ^ (key >>> 32));
+    private int hash(long key){
+        return (int) (key * 0x9E3779B97F4A7C15L >>> shift);
     }
 
     /**
