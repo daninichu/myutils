@@ -28,11 +28,11 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
     private final float loadFactor;
 
     /**
-     * Constructs an empty {@code HashGrid} with a default initial capacity of 16
+     * Constructs an empty {@code HashGrid} with a default initial capacity of 14
      * and a default load factor of 0.9.
      */
     public HashGrid(){
-        this(16, 0.9f);
+        this(14, 0.9f);
     }
 
     /**
@@ -48,7 +48,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
     /**
      * Constructs an empty {@code HashGrid} with the given initial capacity and load factor.
      * @param initialCapacity The number of entries this grid can initially hold.
-     * @param loadFactor The fraction of the capacity that may be occupied before a resize occurs.
+     * @param loadFactor The fraction of the table size that may be occupied before a resize occurs.
      * @throws IllegalArgumentException if {@code initialCapacity} is less than 2,
      *         or if {@code loadFactor} does not satisfy {@code 0 < loadFactor && loadFactor < 1}.
      */
@@ -69,18 +69,17 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
      * @throws NullPointerException if {@code grid} is null.
      */
     public HashGrid(HashGrid<? extends E> grid){
-        this.loadFactor = 0.9f;
+        this(grid.size, 0.9f);
         this.size = grid.size;
 
         int[] distances = grid.distances;
         long[] keys = grid.keys;
         Object[] values = grid.values;
 
-        init(distances.length);
         for(int i = 0, mask = this.mask; i <= mask; i++){
             if(distances[i] != 0){
                 long key = keys[i];
-                insertAt(hash(key) & mask, key, values[i]);
+                insertAt(homeSlot(key), key, values[i]);
             }
         }
     }
@@ -105,7 +104,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         return (int) key;
     }
 
-    private int hash(long key){
+    private int homeSlot(long key){
         return (int) (key * 0x9E3779B97F4A7C15L >>> shift);
     }
 
@@ -119,7 +118,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         long[] keys = this.keys;
 
         int mask = this.mask;
-        int i = hash(key) & mask;
+        int i = homeSlot(key);
         int d = 1;
         while(true){
             if(distances[i] < d)
@@ -143,7 +142,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         Object[] values = this.values;
 
         int mask = this.mask;
-        int d = ((i - hash(key)) & mask) + 1;
+        int d = ((i - homeSlot(key)) & mask) + 1;
         while(distances[i] != 0){
             int residentDist = distances[i];
             if(residentDist < d){
@@ -168,7 +167,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         if(size >= threshold){
             int newCapacity = distances.length << 1;
             resize(newCapacity);
-            i = hash(key) & mask;
+            i = homeSlot(key);
         }
         insertAt(i, key, value);
         size++;
@@ -223,18 +222,17 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         int oldCapacity = distances.length;
         init(newCapacity);
         if(size != 0){
-            int mask = this.mask;
             for(int i = 0; i < oldCapacity; i++){
                 if(distances[i] != 0){
                     long key = keys[i];
-                    insertAt(hash(key) & mask, key, values[i]);
+                    insertAt(homeSlot(key), key, values[i]);
                 }
             }
         }
     }
 
     /**
-     * Increases the table capacity of this {@code HashGrid}, if necessary,
+     * Increases the table size of this {@code HashGrid}, if necessary,
      * to ensure that it can hold at least {@code minCapacity} entries.
      * @param minCapacity the desired minimum capacity
      */
