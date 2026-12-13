@@ -23,8 +23,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
     private long[] keys;
     private Object[] values;
 
-    private int size, threshold, mask;
-    private byte shift;
+    private int size, threshold, mask, shift;
     private final float loadFactor;
 
     /**
@@ -50,7 +49,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
      * @param initialCapacity The number of entries this grid can initially hold.
      * @param loadFactor The fraction of the table size that may be occupied before a resize occurs.
      * @throws IllegalArgumentException if {@code initialCapacity} is less than 2,
-     *         or if {@code loadFactor} does not satisfy {@code 0 < loadFactor && loadFactor < 1}.
+     *         or if {@code loadFactor} does not satisfy {@code 0 < loadFactor < 1}.
      */
     public HashGrid(int initialCapacity, float loadFactor){
         if(initialCapacity < 1)
@@ -69,7 +68,20 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
      * @throws NullPointerException if {@code grid} is null.
      */
     public HashGrid(HashGrid<? extends E> grid){
-        this(grid.size, 0.9f);
+        this(grid, 0.9f);
+    }
+
+    /**
+     * Constructs a new {@code HashGrid} with the same entries as {@code grid}
+     * with the given load factor and an initial capacity sufficient to
+     * hold the entries of {@code grid}.
+     * @param grid The grid to copy from.
+     * @param loadFactor The fraction of the table size that may be occupied before a resize occurs.
+     * @throws NullPointerException if {@code grid} is null.
+     * @throws IllegalArgumentException if {@code loadFactor} does not satisfy {@code 0 < loadFactor < 1}.
+     */
+    public HashGrid(HashGrid<? extends E> grid, float loadFactor){
+        this(grid.size, loadFactor);
         this.size = grid.size;
 
         int[] distances = grid.distances;

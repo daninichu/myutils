@@ -18,8 +18,8 @@ import java.util.function.Supplier;
  */
 @SuppressWarnings("unchecked")
 public class ArrayGrid<E> extends AbstractGrid<E> implements Grid<E>{
+    public final int width, height;
     private final Object[] data;
-    private final int width, height;
 
     /**
      * Constructs an empty {@code ArrayGrid} with the given width and height.
@@ -45,20 +45,6 @@ public class ArrayGrid<E> extends AbstractGrid<E> implements Grid<E>{
         this.width = grid.width;
         this.height = grid.height;
         this.data = Arrays.copyOf(grid.data, grid.data.length);
-    }
-
-    /**
-     * @return The number of columns in this grid.
-     */
-    public int width(){
-        return width;
-    }
-
-    /**
-     * @return The number of rows in this grid.
-     */
-    public int height(){
-        return height;
     }
 
     /**
