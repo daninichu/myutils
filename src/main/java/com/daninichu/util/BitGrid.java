@@ -1,6 +1,5 @@
 package com.daninichu.util;
 
-import java.awt.Color;
 import java.awt.Point;
 import java.util.Arrays;
 
@@ -139,15 +138,5 @@ public class BitGrid{
             }
         }
         return sb.append('}').toString();
-    }
-
-    public static void main(String[] args){
-        BitGrid grid = new BitGrid(100, 100);
-        grid.set(0, true);
-        grid.set(0,9, true);
-        grid.set(0,10, true);
-        grid.set(0,11, true);
-        grid.set(0,99, true);
-        System.out.println(grid);
     }
 }
