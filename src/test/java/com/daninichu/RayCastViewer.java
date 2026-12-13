@@ -32,7 +32,7 @@ class RayCastViewer extends AbstractViewer{
 
     BitGrid grid;
     Point a, b, current;
-    double rayDist;
+    Vector2D ray;
 
     @Override
     protected void paintComponent(Graphics g){
@@ -65,14 +65,10 @@ class RayCastViewer extends AbstractViewer{
                         0
                 )
         );
-        Vector2D v = new Vector2D.Double(b.getX() - a.getX(), b.getY() - a.getY());
-        v.setLen(rayDist);
-        v.add(a.x, a.y);
-        g2.drawLine(b.x, b.y, (int) v.getX(), (int) v.getY());
-
+        g2.drawLine(b.x, b.y, (int) ray.getX(), (int) ray.getY());
         g2.setStroke(new BasicStroke());
-        g2.drawLine(a.x, a.y, (int) v.getX(), (int) v.getY());
-        g2.drawOval((int) (v.getX() - RADIUS / 2), (int) (v.getY() - RADIUS / 2), RADIUS, RADIUS);
+        g2.drawLine(a.x, a.y, (int) ray.getX(), (int) ray.getY());
+        g2.drawOval((int) (ray.getX() - RADIUS / 2), (int) (ray.getY() - RADIUS / 2), RADIUS, RADIUS);
 
         renderPoint(g2, new Color(100, 100, 255), b);
         renderPoint(g2, new Color(255, 100, 100), a);
@@ -89,9 +85,9 @@ class RayCastViewer extends AbstractViewer{
         double dx = b.getX() - a.getX();
         double dy = b.getY() - a.getY();
         double slope = dy / dx;
-        double deltaRayDistX = Math.sqrt(1 + slope * slope);
+        double deltaRayLenX = Math.sqrt(1 + slope * slope);
         slope = dx / dy;
-        double deltaRayDistY = Math.sqrt(1 + slope * slope);
+        double deltaRayLenY = Math.sqrt(1 + slope * slope);
         double dist = Math.sqrt(dx * dx + dy * dy);
 
         int stepX = (int) Math.signum(dx);
@@ -99,38 +95,41 @@ class RayCastViewer extends AbstractViewer{
         int cellX = (int) Math.floor(a.getX() / TILE_SIZE);
         int cellY = (int) Math.floor(a.getY() / TILE_SIZE);
 
-        double rayDistX, rayDistY;
+        double rayLenX, rayLenY;
         if(stepX < 0){
-            rayDistX = (a.getX() - cellX * TILE_SIZE) * deltaRayDistX;
+            rayLenX = (a.getX() - cellX * TILE_SIZE) * deltaRayLenX;
         } else{
-            rayDistX = ((cellX + 1) * TILE_SIZE - a.getX()) * deltaRayDistX;
+            rayLenX = ((cellX + 1) * TILE_SIZE - a.getX()) * deltaRayLenX;
         }
         if (stepY < 0){
-            rayDistY = (a.getY() - cellY * TILE_SIZE) * deltaRayDistY;
+            rayLenY = (a.getY() - cellY * TILE_SIZE) * deltaRayLenY;
         } else{
-            rayDistY = ((cellY + 1) * TILE_SIZE - a.getY()) * deltaRayDistY;
+            rayLenY = ((cellY + 1) * TILE_SIZE - a.getY()) * deltaRayLenY;
         }
 
         g2.setColor(new Color(220, 100, 220, 100));
-        deltaRayDistX *= TILE_SIZE;
-        deltaRayDistY *= TILE_SIZE;
-        rayDist = 0;
-        while(rayDist < dist && grid.inBounds(cellX, cellY)){
+        deltaRayLenX *= TILE_SIZE;
+        deltaRayLenY *= TILE_SIZE;
+        double rayLen = 0;
+        while(rayLen < dist && grid.inBounds(cellX, cellY)){
             g2.fillRect(cellX * TILE_SIZE, cellY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
             if(grid.get(cellX, cellY)){
                 break;
             }
-            if(rayDistX <= rayDistY){
+            if(rayLenX <= rayLenY){
                 cellX += stepX;
-                rayDist = rayDistX;
-                rayDistX += deltaRayDistX;
+                rayLen = rayLenX;
+                rayLenX += deltaRayLenX;
             } else{
                 cellY += stepY;
-                rayDist = rayDistY;
-                rayDistY += deltaRayDistY;
+                rayLen = rayLenY;
+                rayLenY += deltaRayLenY;
             }
         }
-        rayDist = Math.min(rayDist, dist);
+        rayLen = Math.min(rayLen, dist);
+        ray = new Vector2D.Double(dx, dy);
+        ray.setLen(rayLen);
+        ray.add(a.x, a.y);
     }
 
     @Override
