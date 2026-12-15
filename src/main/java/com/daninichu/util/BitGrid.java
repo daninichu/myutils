@@ -39,7 +39,7 @@ public class BitGrid{
         return y * width + x;
     }
 
-    private int wordIndex(int bitIndex){
+    private static int wordIndex(int bitIndex){
         return bitIndex >> 6;
     }
 
@@ -165,6 +165,32 @@ public class BitGrid{
         return null;
     }
 
+    public int previousSetBit(int fromIndex){
+        return previousBit(fromIndex, 0L);
+    }
+
+    public int previousClearBit(int fromIndex){
+        return previousBit(fromIndex, -1L);
+    }
+
+    private int previousBit(int fromIndex, long invert){
+        if(fromIndex < 0){
+            if(fromIndex == -1)
+                return -1;
+            throw new IndexOutOfBoundsException("fromIndex < -1: " + fromIndex);
+        }
+        fromIndex = Math.min(fromIndex, length() - 1);
+        int wordIndex = wordIndex(fromIndex);
+        long word = (words[wordIndex] ^ invert) & (-1L >>> -(fromIndex + 1));
+        while(true){
+            if(word != 0)
+                return ((wordIndex + 1) << 6) - 1 - Long.numberOfLeadingZeros(word);
+            if(wordIndex-- <= 0)
+                return -1;
+            word = words[wordIndex] ^ invert;
+        }
+    }
+
     @Override
     public String toString(){
         StringBuilder sb = new StringBuilder().append('{');
@@ -173,6 +199,8 @@ public class BitGrid{
             sb.append('(').append(i % width).append(',').append(i / width).append(')');
             while((i = nextSetBit(++i)) >= 0){
                 int endOfRun = nextClearBit(i);
+                if(endOfRun < 0)
+                    endOfRun = length();
                 do{
                     sb.append(", (").append(i % width).append(',').append(i / width).append(')');
                 } while(++i < endOfRun);
