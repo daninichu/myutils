@@ -101,7 +101,7 @@ public class HashGrid<E> extends AbstractGrid<E> implements Grid<E>{
         keys = new long[capacity];
         values = new Object[capacity];
         threshold = (int) (capacity * loadFactor);
-        shift = (byte) Long.numberOfLeadingZeros(mask = capacity - 1);
+        shift = Long.numberOfLeadingZeros(mask = capacity - 1);
     }
 
     private static long pack(int x, int y){

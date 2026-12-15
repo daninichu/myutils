@@ -86,6 +86,22 @@ public class BitGrid{
         Arrays.fill(words, 0);
     }
 
+    public void flip(int x, int y){
+        checkInBounds(x, y);
+        flip(bitIndex(x, y));
+    }
+
+    public void flip(int bitIndex){
+        words[wordIndex(bitIndex)] ^= (1L << bitIndex);
+    }
+
+    public int cardinality(){
+        int sum = 0;
+        for(int i = 0; i < words.length; i++)
+            sum += Long.bitCount(words[i]);
+        return sum;
+    }
+
     public int nextSetBit(int fromIndex){
         return nextBit(fromIndex, 0L);
     }
@@ -189,6 +205,20 @@ public class BitGrid{
                 return -1;
             word = words[wordIndex] ^ invert;
         }
+    }
+
+    @Override
+    public boolean equals(Object obj){
+        if(this == obj)
+            return true;
+        if(!(obj instanceof BitGrid grid))
+            return false;
+        return width == grid.width && Arrays.equals(words, grid.words);
+    }
+
+    @Override
+    public int hashCode(){
+        return 31 * Arrays.hashCode(words) + width;
     }
 
     @Override
