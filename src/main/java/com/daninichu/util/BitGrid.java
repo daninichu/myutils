@@ -86,116 +86,83 @@ public class BitGrid{
         Arrays.fill(words, 0);
     }
 
-    public Point nextSetPoint(int fromX, int fromY){
-        if(fromX < 0)
-            throw new IndexOutOfBoundsException("fromX < 0: " + fromX);
-        if(fromY < 0)
-            throw new IndexOutOfBoundsException("fromY < 0: " + fromY);
-        if(fromY < height){
-            while(fromY < height){
-                fromX = nextSetX(fromX, fromY);
-                if(fromX >= 0)
-                    return new Point(fromX, fromY);
-                fromX = 0;
-                fromY++;
-            }
-        }
-        return null;
-    }
-
-    public Point nextClearPoint(int fromX, int fromY){
-        if(fromX < 0)
-            throw new IndexOutOfBoundsException("fromX < 0: " + fromX);
-        if(fromY < 0)
-            throw new IndexOutOfBoundsException("fromY < 0: " + fromY);
-        if(fromY < height){
-            while(fromY < height){
-                fromX = nextClearX(fromX, fromY);
-                if(fromX >= 0)
-                    return new Point(fromX, fromY);
-                fromX = 0;
-                fromY++;
-            }
-        }
-        return null;
-    }
-
     public int nextSetBit(int fromIndex){
-        if(fromIndex < 0)
-            throw new IndexOutOfBoundsException("fromIndex < 0: " + fromIndex);
-        int wordIndex = wordIndex(fromIndex);
-        if(wordIndex >= words.length)
-            return -1;
-        long word = words[wordIndex] & (-1L << fromIndex);
-        while(true){
-            if(word != 0)
-                return (wordIndex << 6) + Long.numberOfTrailingZeros(word);
-            if(++wordIndex >= words.length)
-                return -1;
-            word = words[wordIndex];
-        }
+        return nextBit(fromIndex, 0L);
     }
 
     public int nextClearBit(int fromIndex){
+        return nextBit(fromIndex, -1L);
+    }
+
+    private int nextBit(int fromIndex, long invert){
         if(fromIndex < 0)
             throw new IndexOutOfBoundsException("fromIndex < 0: " + fromIndex);
         int wordIndex = wordIndex(fromIndex);
         if(wordIndex >= words.length)
             return -1;
-        long word = ~words[wordIndex] & (-1L << fromIndex);
+        long word = (words[wordIndex] ^ invert) & (-1L << fromIndex);
         while(true){
             if(word != 0)
                 return (wordIndex << 6) + Long.numberOfTrailingZeros(word);
             if(++wordIndex >= words.length)
                 return -1;
-            word = ~words[wordIndex];
+            word = words[wordIndex] ^ invert;
         }
     }
 
     public int nextSetX(int fromX, int y){
-        if(y < 0 || y >= height)
-            throw new IndexOutOfBoundsException("y < 0 || y >= height: " + y);
-        if(fromX < 0)
-            throw new IndexOutOfBoundsException("fromX < 0: " + fromX);
-        int fromIndex = bitIndex(fromX, y);
-        int endIndex = (y + 1) * width;
-        if(fromIndex >= endIndex)
-            return -1;
-        int wordIndex = wordIndex(fromIndex);
-        int endWordIndex = wordIndex(endIndex - 1);
-        long word = words[wordIndex] & (-1L << fromIndex);
-        while(true){
-            if(word != 0){
-                fromX = (wordIndex << 6) + Long.numberOfTrailingZeros(word);
-                return fromX < endIndex? fromX - endIndex + width : -1;
-            }
-            if(++wordIndex > endWordIndex)
-                return -1;
-            word = words[wordIndex];
-        }
+        return nextX(fromX, y, 0L);
     }
 
     public int nextClearX(int fromX, int y){
+        return nextX(fromX, y, -1L);
+    }
+
+    private int nextX(int fromX, int y, long invert){
         if(y < 0 || y >= height)
             throw new IndexOutOfBoundsException("y < 0 || y >= height: " + y);
         if(fromX < 0)
             throw new IndexOutOfBoundsException("fromX < 0: " + fromX);
-        int fromIndex = bitIndex(fromX, y);
-        int endIndex = (y + 1) * width;
-        if(fromIndex >= endIndex)
+        if(fromX >= width)
             return -1;
+        int rowStart = y * width;
+        int endIndex = rowStart + width - 1;
+        int fromIndex = rowStart + fromX;
         int wordIndex = wordIndex(fromIndex);
-        int endWordIndex = wordIndex(endIndex - 1);
-        long word = ~words[wordIndex] & (-1L << fromIndex);
+        int endWordIndex = wordIndex(endIndex);
+        long word = (words[wordIndex] ^ invert) & (-1L << fromIndex);
         while(true){
             if(word != 0){
-                fromX = (wordIndex << 6) + Long.numberOfTrailingZeros(word);
-                return fromX < endIndex? fromX - endIndex + width : -1;
+                int index = (wordIndex << 6) + Long.numberOfTrailingZeros(word);
+                return index <= endIndex? index - rowStart : -1;
             }
             if(++wordIndex > endWordIndex)
                 return -1;
-            word = ~words[wordIndex];
+            word = words[wordIndex] ^ invert;
         }
+    }
+
+    public Point nextSetPoint(int fromX, int fromY){
+        return nextPoint(fromX, fromY, 0L);
+    }
+
+    public Point nextClearPoint(int fromX, int fromY){
+        return nextPoint(fromX, fromY, -1L);
+    }
+
+    private Point nextPoint(int fromX, int fromY, long invert){
+        if(fromX < 0)
+            throw new IndexOutOfBoundsException("fromX < 0: " + fromX);
+        if(fromY < 0)
+            throw new IndexOutOfBoundsException("fromY < 0: " + fromY);
+        while(fromY < height){
+            int x = nextX(fromX, fromY, invert);
+            if(x >= 0)
+                return new Point(x, fromY);
+            fromX = 0;
+            fromY++;
+        }
+        return null;
     }
 
     @Override
