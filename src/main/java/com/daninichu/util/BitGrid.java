@@ -43,6 +43,10 @@ public class BitGrid{
         return bitIndex >> 6;
     }
 
+    public boolean get(Point p){
+        return get(bitIndex(p.x, p.y));
+    }
+
     public boolean get(int x, int y){
         checkInBounds(x, y);
         return get(bitIndex(x, y));
@@ -50,6 +54,10 @@ public class BitGrid{
 
     public boolean get(int bitIndex){
         return (words[wordIndex(bitIndex)] & (1L << bitIndex)) != 0;
+    }
+
+    public void set(Point p, boolean value){
+        set(bitIndex(p.x, p.y), value);
     }
 
     public void set(int x, int y, boolean value){
@@ -64,6 +72,10 @@ public class BitGrid{
             clear(bitIndex);
     }
 
+    public void set(Point p){
+        set(bitIndex(p.x, p.y));
+    }
+
     public void set(int x, int y){
         checkInBounds(x, y);
         set(bitIndex(x, y));
@@ -71,6 +83,10 @@ public class BitGrid{
 
     public void set(int bitIndex){
         words[wordIndex(bitIndex)] |= (1L << bitIndex);
+    }
+
+    public void clear(Point p){
+        clear(bitIndex(p.x, p.y));
     }
 
     public void clear(int x, int y){
@@ -84,6 +100,10 @@ public class BitGrid{
 
     public void clear(){
         Arrays.fill(words, 0);
+    }
+
+    public void flip(Point p){
+        flip(bitIndex(p.x, p.y));
     }
 
     public void flip(int x, int y){
@@ -205,6 +225,66 @@ public class BitGrid{
                 return -1;
             word = words[wordIndex] ^ invert;
         }
+    }
+
+    private int previousSetX(int fromX, int y){
+        return previousX(fromX, y, 0L);
+    }
+
+    private int previousClearX(int fromX, int y){
+        return previousX(fromX, y, -1L);
+    }
+
+    private int previousX(int fromX, int y, long invert){
+        if(y < 0 || y >= height)
+            throw new IndexOutOfBoundsException("y < 0 || y >= height: " + y);
+        if(fromX < 0){
+            if(fromX == -1)
+                return -1;
+            throw new IndexOutOfBoundsException("fromX < -1: " + fromX);
+        }
+        fromX = Math.min(fromX, width - 1);
+        int rowStart = y * width;
+        int fromIndex = rowStart + fromX;
+        int wordIndex = wordIndex(fromIndex);
+        int endWordIndex = wordIndex(rowStart);
+        long word = (words[wordIndex] ^ invert) & (-1L >>> -(fromIndex + 1));
+        while(true){
+            if(word != 0){
+                int index = ((wordIndex + 1) << 6) - 1 - Long.numberOfLeadingZeros(word);
+                return index >= rowStart? index - rowStart : -1;
+            }
+            if(wordIndex-- <= endWordIndex)
+                return -1;
+            word = words[wordIndex] ^ invert;
+        }
+    }
+
+    public Point previousSetPoint(int fromX, int fromY){
+        return previousPoint(fromX, fromY, 0L);
+    }
+
+    public Point previousClearPoint(int fromX, int fromY){
+        return previousPoint(fromX, fromY, -1L);
+    }
+
+    private Point previousPoint(int fromX, int fromY, long invert){
+        if(fromX < -1)
+            throw new IndexOutOfBoundsException("fromX < -1: " + fromX);
+        if(fromY < -1)
+            throw new IndexOutOfBoundsException("fromY < -1: " + fromY);
+        if(fromX == -1 || fromY == -1)
+            return null;
+        fromX = Math.min(fromX, width);
+        fromY = Math.min(fromY, height - 1);
+        while(fromY >= 0){
+            int x = previousX(fromX, fromY, invert);
+            if(x >= 0)
+                return new Point(x, fromY);
+            fromX = width;
+            fromY--;
+        }
+        return null;
     }
 
     @Override
