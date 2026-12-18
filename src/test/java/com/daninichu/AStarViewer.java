@@ -2,7 +2,6 @@ package com.daninichu;
 
 import com.daninichu.util.ArrayGrid;
 import com.daninichu.util.BitGrid;
-import com.daninichu.util.Grids;
 import com.daninichu.util.Stopwatch;
 
 import javax.swing.*;
@@ -37,12 +36,7 @@ class AStarViewer extends AbstractViewer{
     static final int SCREEN_H = 900;
 
     static final int TILE_SIZE = 8;
-    static final int[][] DIRECTIONS = new int[][]{
-            {0, 1},
-            {1, 0},
-            {0, -1},
-            {-1, 0}
-    };
+    static final int[][] DIRECTIONS = new int[][]{{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
 
     BitGrid obstacles, visited;
     Point a, b, current;
@@ -87,12 +81,12 @@ class AStarViewer extends AbstractViewer{
         fillRect(g2, a.x, a.y);
     }
 
-    private static void fillRect(Graphics2D g2, int x, int y){
+    void fillRect(Graphics2D g2, int x, int y){
         g2.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }
 
     Node aStar(Point a, Point b){
-        visited.clear();
+        visited = new BitGrid(obstacles);
         PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingDouble(o -> o.fCost));
         ArrayGrid<Node> g = new ArrayGrid<>(obstacles.width, obstacles.height);
 
@@ -113,7 +107,7 @@ class AStarViewer extends AbstractViewer{
             for(int[] dir : DIRECTIONS){
                 int adjX = x + dir[0];
                 int adjY = y + dir[1];
-                if(!obstacles.inBounds(adjX, adjY) || obstacles.get(adjX, adjY) || visited.get(adjX, adjY)){
+                if(!visited.inBounds(adjX, adjY) || visited.get(adjX, adjY)){
                     continue;
                 }
                 double gCost = current.gCost + Point2D.distance(x, y, adjX, adjY);
