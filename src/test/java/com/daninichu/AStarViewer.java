@@ -1,5 +1,6 @@
 package com.daninichu;
 
+import com.daninichu.util.ArrayGrid;
 import com.daninichu.util.BitGrid;
 import com.daninichu.util.Grids;
 import com.daninichu.util.Stopwatch;
@@ -10,9 +11,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
-import java.util.HashSet;
+import java.awt.geom.Point2D;
+import java.util.Comparator;
 import java.util.PriorityQueue;
-import java.util.Set;
 
 class AStarViewer extends AbstractViewer{
     public static void main(String[] args){
@@ -22,20 +23,28 @@ class AStarViewer extends AbstractViewer{
     AStarViewer(){
         super("A* Viewer", SCREEN_W, SCREEN_H);
 
-        grid = new BitGrid(
+        obstacles = new BitGrid(
                 (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE),
                 (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE)
         );
+        visited = new BitGrid(obstacles.width, obstacles.height);
+
         a = new Point(4, 4);
-        b = new Point(grid.width/2, grid.height/2);
+        b = new Point(obstacles.width/2, obstacles.height/2);
     }
 
     static final int SCREEN_W = 1440;
     static final int SCREEN_H = 900;
 
-    static final int TILE_SIZE = 6;
+    static final int TILE_SIZE = 8;
+    static final int[][] DIRECTIONS = new int[][]{
+            {0, 1},
+            {1, 0},
+            {0, -1},
+            {-1, 0}
+    };
 
-    BitGrid grid;
+    BitGrid obstacles, visited;
     Point a, b, current;
 
     @Override
@@ -43,91 +52,94 @@ class AStarViewer extends AbstractViewer{
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
 
-        for(int y = 0; y < grid.height; y++){
-            for(int x = 0; x < grid.width; x++){
-                if(grid.get(x, y)){
-                    g2.setColor(new Color(100, 100, 100));
-                    g2.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-                }
-//                g2.setColor(new Color(255, 255, 255, 20));
-//                g2.drawRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-            }
-        }
-
         Stopwatch stopwatch = new Stopwatch();
         Node current = aStar(a, b);
-        System.out.println(n);
+        for(int i = 0; i < 100; i++){
+            current = aStar(a, b);
+        }
         System.out.println(stopwatch.millis()+"ms");
 
+        g2.setColor(new Color(100, 100, 100));
+        for(int y = 0; y < obstacles.height; y++){
+            for(int x = 0; x < obstacles.width; x++){
+                if(obstacles.get(x, y)){
+                    fillRect(g2, x, y);
+                }
+            }
+        }
+        g2.setColor(new Color(0, 0, 200, 100));
+        for(int y = 0; y < obstacles.height; y++){
+            for(int x = 0; x < obstacles.width; x++){
+                if(visited.get(x, y)){
+                    fillRect(g2, x, y);
+                }
+            }
+        }
+        g2.setColor(new Color(200, 100, 200, 100));
         while(current != null){
-            renderPoint(g2, new Color(200, 100, 200, 100), new Point(current.x, current.y));
-            g2.setColor(Color.WHITE);
+            fillRect(g2, current.x, current.y);
             current = current.parent;
         }
-        renderPoint(g2, new Color(100, 100, 255), b);
-        renderPoint(g2, new Color(255, 100, 100), a);
+
+        g2.setColor(new Color(100, 100, 255));
+        fillRect(g2, b.x, b.y);
+        g2.setColor(new Color(255, 100, 100));
+        fillRect(g2, a.x, a.y);
     }
 
-    void renderPoint(Graphics2D g2, Color color, Point p){
-        g2.setColor(color);
-        g2.fillRect(p.x * TILE_SIZE, p.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    private static void fillRect(Graphics2D g2, int x, int y){
+        g2.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }
 
-        int n;
     Node aStar(Point a, Point b){
-        PriorityQueue<Node> pq = new PriorityQueue<>();
-        Set<Point> visited = new HashSet<>();
-        Node current = new Node(a.x, a.y, 0, h(a.x, a.y, b.x, b.y), null);
+        visited.clear();
+        PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingDouble(o -> o.fCost));
+        ArrayGrid<Node> g = new ArrayGrid<>(obstacles.width, obstacles.height);
+
+        Node current = new Node(a.x, a.y, 0, 0, null);
         pq.add(current);
-        n = 0;
+        g.set(a, current);
         while(!pq.isEmpty()){
-            n=Math.max(n,pq.size());
             current = pq.poll();
-            if(current.x == b.x && current.y == b.y){
-                return current;
-            }
-            if(!visited.add(new Point(current.x, current.y))){
+            int x = current.x;
+            int y = current.y;
+            if(visited.get(x, y)){
                 continue;
             }
-            for(Point adj : Grids.neighbors(current.x, current.y)){
-                if(!grid.inBounds(adj.x, adj.y) || grid.get(adj.x, adj.y)){
+            if(x == b.x && y == b.y){
+                return current;
+            }
+            visited.set(x, y);
+            for(int[] dir : DIRECTIONS){
+                int adjX = x + dir[0];
+                int adjY = y + dir[1];
+                if(!obstacles.inBounds(adjX, adjY) || obstacles.get(adjX, adjY) || visited.get(adjX, adjY)){
                     continue;
                 }
-                if(visited.contains(adj)){
-                    continue;
+                double gCost = current.gCost + Point2D.distance(x, y, adjX, adjY);
+                Node node = g.get(adjX, adjY);
+                if(node == null || gCost < node.gCost){
+                    double hCost = Point2D.distance(adjX, adjY, b.x, b.y);
+                    node = new Node(adjX, adjY, gCost, gCost + hCost, current);
+                    g.set(adjX, adjY, node);
+                    pq.add(node);
                 }
-                int gCost = current.gCost + 1;
-                int hCost = h(adj.x, adj.y, b.x, b.y);
-                Node node = new Node(adj.x, adj.y, gCost, gCost + hCost, current);
-                pq.add(node);
             }
         }
         return null;
     }
 
-    int h(int x1, int y1, int x2, int y2){
-        return Math.abs(x1 - x2) + Math.abs(y1 - y2);
-    }
+    static class Node{
+        final int x, y;
+        final double gCost, fCost;
+        final Node parent;
 
-    static class Node implements Comparable<Node>{
-        int x, y, gCost, fCost;
-        Node parent;
-
-        Node(int x, int y, int gCost, int fCost, Node parent){
+        Node(int x, int y, double gCost, double fCost, Node parent){
             this.x = x;
             this.y = y;
             this.gCost = gCost;
             this.fCost = fCost;
             this.parent = parent;
-        }
-
-        public int compareTo(Node o){
-            return fCost - o.fCost;
-        }
-
-        @Override
-        public String toString(){
-            return "(" + x + ", " + y + ", " + parent + ")";
         }
     }
 
@@ -136,14 +148,14 @@ class AStarViewer extends AbstractViewer{
         int x = (int) Math.floor(1.0 * e.getX() / TILE_SIZE);
         int y = (int) Math.floor(1.0 * e.getY() / TILE_SIZE);
         if(current != null){
-            if(grid.inBounds(x, y) && !grid.get(x, y)){
+            if(obstacles.inBounds(x, y) && !obstacles.get(x, y)){
                 current.x = x;
                 current.y = y;
             }
-        } else if(grid.inBounds(x, y) && (x != a.x || y != a.y) && (x != b.x || y != b.y)){
+        } else if(obstacles.inBounds(x, y) && (x != a.x || y != a.y) && (x != b.x || y != b.y)){
             switch(e.getButton()){
-                case MouseEvent.BUTTON1 -> grid.set(x, y, true);
-                case MouseEvent.BUTTON3 -> grid.set(x, y, false);
+                case MouseEvent.BUTTON1 -> obstacles.set(x, y, true);
+                case MouseEvent.BUTTON3 -> obstacles.set(x, y, false);
             }
         }
         mouseMoved(e);
