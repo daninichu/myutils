@@ -22,11 +22,7 @@ class AStarViewer extends AbstractViewer{
     AStarViewer(){
         super("A* Viewer", SCREEN_W, SCREEN_H);
 
-        obstacles = new BitGrid(
-                (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE),
-                (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE)
-        );
-        visited = new BitGrid(W, H);
+        obstacles = new BitGrid(W, H);
 
         a = new Point(4, 4);
         b = new Point(W / 2, H / 2);
@@ -37,7 +33,9 @@ class AStarViewer extends AbstractViewer{
     static final int TILE_SIZE = 8;
     static final int W = (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE);
     static final int H = (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE);
-    static final int[][] DIRECTIONS = new int[][]{{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
+    static final int[][] CARDINALS = new int[][]{{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
+    static final int[][] DIAGONALS = new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+    static final double SQRT_2 = Math.sqrt(2.0);
 
     BitGrid obstacles, visited;
     Point a, b, current;
@@ -77,7 +75,7 @@ class AStarViewer extends AbstractViewer{
         fillRect(g2, a.x, a.y);
     }
 
-    void fillRect(Graphics2D g2, int x, int y){
+    static void fillRect(Graphics2D g2, int x, int y){
         g2.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }
 
@@ -100,23 +98,36 @@ class AStarViewer extends AbstractViewer{
                 return current;
             }
             visited.set(x, y);
-            for(int[] dir : DIRECTIONS){
+            for(int[] dir : CARDINALS){
                 int adjX = x + dir[0];
                 int adjY = y + dir[1];
-                if(!visited.inBounds(adjX, adjY) || visited.get(adjX, adjY)){
+                if(!visited.inBounds(adjX, adjY) || visited.get(adjX, adjY))
                     continue;
-                }
                 double gCost = current.gCost + 1;
-                Node node = nodes.get(adjX, adjY);
-                if(node == null || gCost < node.gCost){
-                    double hCost = Point2D.distance(adjX, adjY, b.x, b.y);
-                    node = new Node(adjX, adjY, gCost, gCost + hCost, current);
-                    pq.add(node);
-                    nodes.set(adjX, adjY, node);
-                }
+                search(nodes, pq, adjX, adjY, b.x, b.y, gCost, current);
+            }
+            for(int[] dir : DIAGONALS){
+                int adjX = x + dir[0];
+                int adjY = y + dir[1];
+                if(!visited.inBounds(adjX, adjY))
+                    continue;
+                if(visited.get(adjX, y) || visited.get(x, adjY) || visited.get(adjX, adjY))
+                    continue;
+                double gCost = current.gCost + SQRT_2;
+                search(nodes, pq, adjX, adjY, b.x, b.y, gCost, current);
             }
         }
         return null;
+    }
+
+    static void search(ArrayGrid<Node> nodes, PriorityQueue<Node> pq, int x, int y, int targetX, int targetY, double gCost, Node parent){
+        Node node = nodes.get(x, y);
+        if(node == null || gCost < node.gCost){
+            double hCost = Point2D.distance(x, y, targetX, targetY);
+            node = new Node(x, y, gCost, gCost + hCost, parent);
+            pq.add(node);
+            nodes.set(x, y, node);
+        }
     }
 
     static class Node{
