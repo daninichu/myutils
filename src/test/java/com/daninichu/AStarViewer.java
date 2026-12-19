@@ -26,16 +26,17 @@ class AStarViewer extends AbstractViewer{
                 (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE),
                 (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE)
         );
-        visited = new BitGrid(obstacles.width, obstacles.height);
+        visited = new BitGrid(W, H);
 
         a = new Point(4, 4);
-        b = new Point(obstacles.width/2, obstacles.height/2);
+        b = new Point(W / 2, H / 2);
     }
 
     static final int SCREEN_W = 1440;
     static final int SCREEN_H = 900;
-
     static final int TILE_SIZE = 8;
+    static final int W = (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE);
+    static final int H = (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE);
     static final int[][] DIRECTIONS = new int[][]{{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
 
     BitGrid obstacles, visited;
@@ -53,18 +54,13 @@ class AStarViewer extends AbstractViewer{
         }
         System.out.println(stopwatch.millis()+"ms");
 
-        g2.setColor(new Color(100, 100, 100));
-        for(int y = 0; y < obstacles.height; y++){
-            for(int x = 0; x < obstacles.width; x++){
+        for(int y = 0; y < H; y++){
+            for(int x = 0; x < W; x++){
                 if(obstacles.get(x, y)){
+                    g2.setColor(new Color(100, 100, 100));
                     fillRect(g2, x, y);
-                }
-            }
-        }
-        g2.setColor(new Color(0, 0, 200, 100));
-        for(int y = 0; y < obstacles.height; y++){
-            for(int x = 0; x < obstacles.width; x++){
-                if(visited.get(x, y)){
+                } else if(visited.get(x, y)){
+                    g2.setColor(new Color(0, 0, 200, 100));
                     fillRect(g2, x, y);
                 }
             }
@@ -88,11 +84,11 @@ class AStarViewer extends AbstractViewer{
     Node aStar(Point a, Point b){
         visited = new BitGrid(obstacles);
         PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingDouble(o -> o.fCost));
-        ArrayGrid<Node> g = new ArrayGrid<>(obstacles.width, obstacles.height);
+        ArrayGrid<Node> nodes = new ArrayGrid<>(W, H);
 
         Node current = new Node(a.x, a.y, 0, 0, null);
         pq.add(current);
-        g.set(a, current);
+        nodes.set(a, current);
         while(!pq.isEmpty()){
             current = pq.poll();
             int x = current.x;
@@ -110,13 +106,13 @@ class AStarViewer extends AbstractViewer{
                 if(!visited.inBounds(adjX, adjY) || visited.get(adjX, adjY)){
                     continue;
                 }
-                double gCost = current.gCost + Point2D.distance(x, y, adjX, adjY);
-                Node node = g.get(adjX, adjY);
+                double gCost = current.gCost + 1;
+                Node node = nodes.get(adjX, adjY);
                 if(node == null || gCost < node.gCost){
                     double hCost = Point2D.distance(adjX, adjY, b.x, b.y);
                     node = new Node(adjX, adjY, gCost, gCost + hCost, current);
-                    g.set(adjX, adjY, node);
                     pq.add(node);
+                    nodes.set(adjX, adjY, node);
                 }
             }
         }
