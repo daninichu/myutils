@@ -11,8 +11,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
-import java.util.Comparator;
-import java.util.PriorityQueue;
+import java.util.Arrays;
 
 class AStarViewer extends AbstractViewer{
     public static void main(String[] args){
@@ -79,18 +78,23 @@ class AStarViewer extends AbstractViewer{
         g2.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }
 
+    int[] parents = new int[W * H];
+    double[] g = new double[W * H];
+
     Node aStar(Point a, Point b){
         visited = new BitGrid(obstacles);
-        PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingDouble(o -> o.fCost));
+
+        PriorityQueue pq = new PriorityQueue();
         ArrayGrid<Node> nodes = new ArrayGrid<>(W, H);
 
         Node current = new Node(a.x, a.y, 0, 0, null);
-        pq.add(current);
+        pq.add(a.x, a.y, 0);
         nodes.set(a, current);
-        while(!pq.isEmpty()){
-            current = pq.poll();
-            int x = current.x;
-            int y = current.y;
+        while(pq.size > 0){
+            int x = pq.xs[0];
+            int y = pq.ys[0];
+            current = nodes.get(x, y);
+            pq.poll();
             if(visited.get(x, y)){
                 continue;
             }
@@ -120,13 +124,96 @@ class AStarViewer extends AbstractViewer{
         return null;
     }
 
-    static void search(ArrayGrid<Node> nodes, PriorityQueue<Node> pq, int x, int y, int targetX, int targetY, double gCost, Node parent){
+    static void search(ArrayGrid<Node> nodes, PriorityQueue pq, int x, int y, int targetX, int targetY, double gCost, Node parent){
         Node node = nodes.get(x, y);
         if(node == null || gCost < node.gCost){
             double hCost = Point2D.distance(x, y, targetX, targetY);
             node = new Node(x, y, gCost, gCost + hCost, parent);
-            pq.add(node);
+            pq.add(x, y, gCost + hCost);
             nodes.set(x, y, node);
+        }
+    }
+
+    static class PriorityQueue{
+        int size;
+        int[] xs, ys;
+        double[] priorities;
+
+        PriorityQueue(){
+            xs = new int[16];
+            ys = new int[16];
+            priorities = new double[16];
+        }
+
+        void add(int x, int y, double priority){
+            int n = size++;
+            if(n >= priorities.length){
+                int newCapacity = n << 1;
+                xs = Arrays.copyOf(xs, newCapacity);
+                ys = Arrays.copyOf(ys, newCapacity);
+                priorities = Arrays.copyOf(priorities, newCapacity);
+            }
+            xs[n] = x;
+            ys[n] = y;
+            priorities[n] = priority;
+            siftUp(n);
+        }
+
+        void poll(){
+            int n = --size;
+            xs[0] = xs[n];
+            ys[0] = ys[n];
+            priorities[0] = priorities[n];
+            siftDown(0);
+        }
+
+        void siftUp(int index){
+            while(index > 0){
+                int parent = (index - 1) >> 1;
+                if(priorities[index] >= priorities[parent]){
+                    break;
+                }
+                swap(index, parent);
+                index = parent;
+            }
+        }
+
+        void siftDown(int index){
+            int n = size;
+            while(true){
+                int left = (index << 1) + 1;
+                int right = left + 1;
+                int smallest = index;
+                if(left < n){
+                    if(priorities[left] < priorities[smallest]){
+                        smallest = left;
+                    }
+                    if(right < n){
+                        if(priorities[right] < priorities[smallest]){
+                            smallest = right;
+                        }
+                    }
+                }
+                if(smallest == index){
+                    break;
+                }
+                swap(index, smallest);
+                index = smallest;
+            }
+        }
+
+        void swap(int a, int b){
+            int tempX = xs[a];
+            int tempY = ys[a];
+            double tempP = priorities[a];
+
+            xs[a] = xs[b];
+            ys[a] = ys[b];
+            priorities[a] = priorities[b];
+
+            xs[b] = tempX;
+            ys[b] = tempY;
+            priorities[b] = tempP;
         }
     }
 
