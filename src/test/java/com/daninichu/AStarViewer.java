@@ -35,6 +35,8 @@ class AStarViewer extends AbstractViewer{
     static final int[][] DIAGONALS = new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
     static final float SQRT_2 = (float) Math.sqrt(2.0);
 
+    final int[] parents = new int[W * H];
+    final float[] g = new float[W * H];
     BitGrid obstacles, visited;
     Point a, b, current;
 
@@ -80,16 +82,13 @@ class AStarViewer extends AbstractViewer{
         g2.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }
 
-    int[] parents = new int[W * H];
-    float[] g = new float[W * H];
-
     void aStar(Point a, Point b){
         visited = new BitGrid(obstacles);
         Arrays.fill(g, Float.POSITIVE_INFINITY);
         int current = a.y * W + a.x;
         int target = b.y * W + b.x;
         g[current] = 0;
-        PriorityQueue pq = new PriorityQueue();
+        PriorityQueue pq = new PriorityQueue(16);
 
         pq.add(a.x, a.y, 0);
         while(pq.size > 0){
@@ -143,10 +142,10 @@ class AStarViewer extends AbstractViewer{
         int[] xs, ys;
         float[] priorities;
 
-        PriorityQueue(){
-            xs = new int[16];
-            ys = new int[16];
-            priorities = new float[16];
+        PriorityQueue(int capacity){
+            xs = new int[capacity];
+            ys = new int[capacity];
+            priorities = new float[capacity];
         }
 
         void add(int x, int y, float priority){
@@ -157,62 +156,45 @@ class AStarViewer extends AbstractViewer{
                 ys = Arrays.copyOf(ys, newCapacity);
                 priorities = Arrays.copyOf(priorities, newCapacity);
             }
-            xs[n] = x;
-            ys[n] = y;
-            priorities[n] = priority;
-
             int index = n;
             while(index > 0){
                 int parent = (index - 1) >> 1;
-                if(priorities[index] >= priorities[parent]){
+                if(priority >= priorities[parent])
                     break;
-                }
-                swap(index, parent);
+                xs[index] = xs[parent];
+                ys[index] = ys[parent];
+                priorities[index] = priorities[parent];
                 index = parent;
             }
+            xs[index] = x;
+            ys[index] = y;
+            priorities[index] = priority;
         }
 
         void poll(){
             int n = --size;
-            xs[0] = xs[n];
-            ys[0] = ys[n];
-            priorities[0] = priorities[n];
-
+            float priority = priorities[n];
             int index = 0;
             while(true){
                 int left = (index << 1) + 1;
-                int right = left + 1;
-                int smallest = index;
-                if(left < n){
-                    if(priorities[left] < priorities[smallest]){
-                        smallest = left;
-                    }
-                    if(right < n){
-                        if(priorities[right] < priorities[smallest]){
-                            smallest = right;
-                        }
-                    }
-                }
-                if(smallest == index){
+                if(left >= n)
                     break;
-                }
-                swap(index, smallest);
+                int right = left + 1;
+                int smallest;
+                if(right < n)
+                    smallest = priorities[left] <= priorities[right]? left : right;
+                else
+                    smallest = left;
+                if(priorities[smallest] >= priority)
+                    break;
+                xs[index] = xs[smallest];
+                ys[index] = ys[smallest];
+                priorities[index] = priorities[smallest];
                 index = smallest;
             }
-        }
-
-        void swap(int a, int b){
-            int tempX = xs[a];
-            int tempY = ys[a];
-            float tempP = priorities[a];
-
-            xs[a] = xs[b];
-            ys[a] = ys[b];
-            priorities[a] = priorities[b];
-
-            xs[b] = tempX;
-            ys[b] = tempY;
-            priorities[b] = tempP;
+            xs[index] = xs[n];
+            ys[index] = ys[n];
+            priorities[index] = priority;
         }
     }
 
