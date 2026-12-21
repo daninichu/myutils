@@ -33,8 +33,9 @@ class AStarViewer extends AbstractViewer{
     static final int TILE_SIZE = 8;
     static final int W = (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE);
     static final int H = (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE);
+    static final int[][] CARDINALS = new int[][]{{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
     static final int[][] DIAGONALS = new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
-    static final float SQRT_2_MINUS_1 = (float) Math.sqrt(2.0) - 1;
+    static final float SQRT_2 = (float) Math.sqrt(2.0);
 
     final int[] parents = new int[W * H];
     final float[] g = new float[W * H];
@@ -110,21 +111,26 @@ class AStarViewer extends AbstractViewer{
                 break;
             }
             float gCost = g[current] + 1;
+            for(int[] dir : CARDINALS){
+                int adjX = x + dir[0];
+                int adjY = y + dir[1];
+                if(!visited.inBounds(adjX, adjY))
+                    continue;
+                int i = index(adjX, adjY);
+                if(visited.get(i))
+                    continue;
+                search(pq, adjX, adjY, i, b.x, b.y, current, gCost);
+            }
+            gCost = g[current] + SQRT_2;
             for(int[] dir : DIAGONALS){
                 int adjX = x + dir[0];
                 int adjY = y + dir[1];
-                int i;
-                if(visited.inBounds(x, adjY) && !visited.get(i = index(x, adjY))){
-                    search(pq, x, adjY, i, b.x, b.y, current, gCost);
-                    if(visited.inBounds(adjX, y) && !visited.get(i = index(adjX, y))){
-                        search(pq, adjX, y, i, b.x, b.y, current, gCost);
-                        if(!visited.get(i = index(adjX, adjY))){
-                            search(pq, adjX, adjY, i, b.x, b.y, current, gCost + SQRT_2_MINUS_1);
-                        }
-                    }
-                } else if(visited.inBounds(adjX, y) && !visited.get(i = index(adjX, y))){
-                    search(pq, adjX, y, i, b.x, b.y, current, gCost);
-                }
+                if(!visited.inBounds(adjX, adjY) || visited.get(adjX, y) || visited.get(x, adjY))
+                    continue;
+                int i = index(adjX, adjY);
+                if(visited.get(i))
+                    continue;
+                search(pq, adjX, adjY, i, b.x, b.y, current, gCost);
             }
         }
     }
