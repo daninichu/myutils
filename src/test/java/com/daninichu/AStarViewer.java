@@ -8,6 +8,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.util.Arrays;
@@ -24,6 +25,7 @@ class AStarViewer extends AbstractViewer{
 
         a = new Point(4, 4);
         b = new Point(W / 2, H / 2);
+        obstacles.set(b);
     }
 
     static final int SCREEN_W = 1440;
@@ -51,6 +53,7 @@ class AStarViewer extends AbstractViewer{
             aStar(a, b);
         }
         System.out.println(stopwatch.millis()+"ms");
+        System.out.println(visited.cardinality());
 
         for(int y = 0; y < H; y++){
             for(int x = 0; x < W; x++){
@@ -88,7 +91,7 @@ class AStarViewer extends AbstractViewer{
         int current = a.y * W + a.x;
         int target = b.y * W + b.x;
         g[current] = 0;
-        PriorityQueue pq = new PriorityQueue(16);
+        PriorityQueue pq = new PriorityQueue(1024);
 
         pq.add(a.x, a.y, 0);
         while(pq.size > 0){
@@ -99,10 +102,11 @@ class AStarViewer extends AbstractViewer{
             if(visited.get(current)){
                 continue;
             }
+            visited.set(current);
             if(current == target){
                 break;
             }
-            visited.set(current);
+            float gCost = g[current] + 1;
             for(int[] dir : CARDINALS){
                 int adjX = x + dir[0];
                 int adjY = y + dir[1];
@@ -111,9 +115,9 @@ class AStarViewer extends AbstractViewer{
                 int adjI = adjY * W + adjX;
                 if(visited.get(adjI))
                     continue;
-                float gCost = g[current] + 1;
                 search(pq, adjX, adjY, adjI, b.x, b.y, current, gCost);
             }
+            gCost = g[current] + SQRT_2;
             for(int[] dir : DIAGONALS){
                 int adjX = x + dir[0];
                 int adjY = y + dir[1];
@@ -122,7 +126,6 @@ class AStarViewer extends AbstractViewer{
                 int adjI = adjY * W + adjX;
                 if(visited.get(adjX, y) || visited.get(x, adjY) || visited.get(adjI))
                     continue;
-                float gCost = g[current] + SQRT_2;
                 search(pq, adjX, adjY, adjI, b.x, b.y, current, gCost);
             }
         }
@@ -176,15 +179,12 @@ class AStarViewer extends AbstractViewer{
             float priority = priorities[n];
             int index = 0;
             while(true){
-                int left = (index << 1) + 1;
-                if(left >= n)
+                int smallest = (index << 1) + 1;
+                if(smallest >= n)
                     break;
-                int right = left + 1;
-                int smallest;
+                int right = smallest + 1;
                 if(right < n)
-                    smallest = priorities[left] <= priorities[right]? left : right;
-                else
-                    smallest = left;
+                    smallest = priorities[right] < priorities[smallest]? right : smallest;
                 if(priorities[smallest] >= priority)
                     break;
                 xs[index] = xs[smallest];
@@ -229,5 +229,20 @@ class AStarViewer extends AbstractViewer{
             current = null;
         }
         mouseDragged(e);
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e){
+        if(e.getKeyCode() == KeyEvent.VK_SPACE && visited.get(b)){
+            int start = a.y * W + a.x;
+            int current = b.y * W + b.x;
+            while(current != start && parents[current] != start){
+                current = parents[current];
+            }
+            int x = current % W;
+            int y = current / W;
+            a.setLocation(x, y);
+            repaint();
+        }
     }
 }
