@@ -33,9 +33,8 @@ class AStarViewer extends AbstractViewer{
     static final int TILE_SIZE = 8;
     static final int W = (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE);
     static final int H = (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE);
-    static final int[][] CARDINALS = new int[][]{{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
     static final int[][] DIAGONALS = new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
-    static final float SQRT_2 = (float) Math.sqrt(2.0);
+    static final float SQRT_2_MINUS_1 = (float) Math.sqrt(2.0) - 1;
 
     final int[] parents = new int[W * H];
     final float[] g = new float[W * H];
@@ -68,8 +67,8 @@ class AStarViewer extends AbstractViewer{
         }
         g2.setColor(new Color(200, 100, 200, 100));
 
-        int start = a.y * W + a.x;
-        int current = b.y * W + b.x;
+        int start = index(a.x, a.y);
+        int current = index(b.x, b.y);
         while(current != start){
             fillRect(g2, current % W, current / W);
             current = parents[current];
@@ -85,9 +84,13 @@ class AStarViewer extends AbstractViewer{
         g2.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }
 
+    static int index(int x, int y){
+        return y * W + x;
+    }
+
     void aStar(Point a, Point b){
-        int current = a.y * W + a.x;
-        int target = b.y * W + b.x;
+        int current = index(a.x, a.y);
+        int target = index(b.x, b.y);
         visited = new BitGrid(obstacles);
         Arrays.fill(g, Float.POSITIVE_INFINITY);
         g[current] = 0;
@@ -107,26 +110,21 @@ class AStarViewer extends AbstractViewer{
                 break;
             }
             float gCost = g[current] + 1;
-            for(int[] dir : CARDINALS){
-                int adjX = x + dir[0];
-                int adjY = y + dir[1];
-                if(!visited.inBounds(adjX, adjY))
-                    continue;
-                int adjI = adjY * W + adjX;
-                if(visited.get(adjI))
-                    continue;
-                search(pq, adjX, adjY, adjI, b.x, b.y, current, gCost);
-            }
-            gCost = g[current] + SQRT_2;
             for(int[] dir : DIAGONALS){
                 int adjX = x + dir[0];
                 int adjY = y + dir[1];
-                if(!visited.inBounds(adjX, adjY))
-                    continue;
-                int adjI = adjY * W + adjX;
-                if(visited.get(adjX, y) || visited.get(x, adjY) || visited.get(adjI))
-                    continue;
-                search(pq, adjX, adjY, adjI, b.x, b.y, current, gCost);
+                int i;
+                if(visited.inBounds(x, adjY) && !visited.get(i = index(x, adjY))){
+                    search(pq, x, adjY, i, b.x, b.y, current, gCost);
+                    if(visited.inBounds(adjX, y) && !visited.get(i = index(adjX, y))){
+                        search(pq, adjX, y, i, b.x, b.y, current, gCost);
+                        if(!visited.get(i = index(adjX, adjY))){
+                            search(pq, adjX, adjY, i, b.x, b.y, current, gCost + SQRT_2_MINUS_1);
+                        }
+                    }
+                } else if(visited.inBounds(adjX, y) && !visited.get(i = index(adjX, y))){
+                    search(pq, adjX, y, i, b.x, b.y, current, gCost);
+                }
             }
         }
     }
@@ -228,11 +226,12 @@ class AStarViewer extends AbstractViewer{
     @Override
     public void keyPressed(KeyEvent e){
         if(e.getKeyCode() == KeyEvent.VK_SPACE && visited.get(b)){
-            int start = a.y * W + a.x;
-            int current = b.y * W + b.x;
-            while(current != start && parents[current] != start){
+            int start = index(a.x, a.y);
+            int current = index(b.x, b.y);
+            if(current == start)
+                return;
+            while(parents[current] != start)
                 current = parents[current];
-            }
             int x = current % W;
             int y = current / W;
             a.setLocation(x, y);
