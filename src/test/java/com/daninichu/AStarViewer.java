@@ -103,13 +103,11 @@ class AStarViewer extends AbstractViewer{
             int x = current % W;
             int y = current / W;
             pq.poll();
-            if(visited.get(current)){
+            if(visited.get(current))
                 continue;
-            }
             visited.set(current);
-            if(current == target){
+            if(current == target)
                 break;
-            }
             float gCost = g[current] + 1;
             for(int[] dir : CARDINALS){
                 int adjX = x + dir[0];
@@ -154,7 +152,7 @@ class AStarViewer extends AbstractViewer{
             priorities = new float[capacity];
         }
 
-        void add(int x, float priority){
+        void add(int i, float priority){
             int n = size++;
             if(n >= priorities.length){
                 int newCapacity = n << 1;
@@ -163,14 +161,14 @@ class AStarViewer extends AbstractViewer{
             }
             int index = n;
             while(index > 0){
-                int parent = (index - 1) >> 1;
+                int parent = (index - 1) >>> 1;
                 if(priority >= priorities[parent])
                     break;
                 points[index] = points[parent];
                 priorities[index] = priorities[parent];
                 index = parent;
             }
-            points[index] = x;
+            points[index] = i;
             priorities[index] = priority;
         }
 
@@ -178,10 +176,9 @@ class AStarViewer extends AbstractViewer{
             int n = --size;
             float priority = priorities[n];
             int index = 0;
-            while(true){
+            int half = n >>> 1;
+            while(index < half){
                 int smallest = (index << 1) + 1;
-                if(smallest >= n)
-                    break;
                 int right = smallest + 1;
                 if(right < n)
                     smallest = priorities[right] < priorities[smallest]? right : smallest;
