@@ -86,18 +86,18 @@ class AStarViewer extends AbstractViewer{
     }
 
     void aStar(Point a, Point b){
-        visited = new BitGrid(obstacles);
-        Arrays.fill(g, Float.POSITIVE_INFINITY);
         int current = a.y * W + a.x;
         int target = b.y * W + b.x;
+        visited = new BitGrid(obstacles);
+        Arrays.fill(g, Float.POSITIVE_INFINITY);
         g[current] = 0;
         PriorityQueue pq = new PriorityQueue(1024);
+        pq.add(current, 0);
 
-        pq.add(a.x, a.y, 0);
         while(pq.size > 0){
-            int x = pq.xs[0];
-            int y = pq.ys[0];
-            current = y * W + x;
+            current = pq.points[0];
+            int x = current % W;
+            int y = current / W;
             pq.poll();
             if(visited.get(current)){
                 continue;
@@ -133,30 +133,28 @@ class AStarViewer extends AbstractViewer{
 
     void search(PriorityQueue pq, int x, int y, int i, int targetX, int targetY, int parent, float gCost){
         if(gCost < g[i]){
-            float hCost = (float) Point2D.distance(x, y, targetX, targetY);
-            pq.add(x, y, gCost + hCost);
             parents[i] = parent;
             g[i] = gCost;
+            float hCost = (float) Point2D.distance(x, y, targetX, targetY);
+            pq.add(i, gCost + hCost);
         }
     }
 
     static class PriorityQueue{
         int size;
-        int[] xs, ys;
+        int[] points;
         float[] priorities;
 
         PriorityQueue(int capacity){
-            xs = new int[capacity];
-            ys = new int[capacity];
+            points = new int[capacity];
             priorities = new float[capacity];
         }
 
-        void add(int x, int y, float priority){
+        void add(int x, float priority){
             int n = size++;
             if(n >= priorities.length){
                 int newCapacity = n << 1;
-                xs = Arrays.copyOf(xs, newCapacity);
-                ys = Arrays.copyOf(ys, newCapacity);
+                points = Arrays.copyOf(points, newCapacity);
                 priorities = Arrays.copyOf(priorities, newCapacity);
             }
             int index = n;
@@ -164,13 +162,11 @@ class AStarViewer extends AbstractViewer{
                 int parent = (index - 1) >> 1;
                 if(priority >= priorities[parent])
                     break;
-                xs[index] = xs[parent];
-                ys[index] = ys[parent];
+                points[index] = points[parent];
                 priorities[index] = priorities[parent];
                 index = parent;
             }
-            xs[index] = x;
-            ys[index] = y;
+            points[index] = x;
             priorities[index] = priority;
         }
 
@@ -187,13 +183,11 @@ class AStarViewer extends AbstractViewer{
                     smallest = priorities[right] < priorities[smallest]? right : smallest;
                 if(priorities[smallest] >= priority)
                     break;
-                xs[index] = xs[smallest];
-                ys[index] = ys[smallest];
+                points[index] = points[smallest];
                 priorities[index] = priorities[smallest];
                 index = smallest;
             }
-            xs[index] = xs[n];
-            ys[index] = ys[n];
+            points[index] = points[n];
             priorities[index] = priority;
         }
     }
