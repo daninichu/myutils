@@ -1,6 +1,5 @@
 package com.daninichu;
 
-import com.daninichu.util.BitGrid;
 import com.daninichu.util.Stopwatch;
 
 import javax.swing.*;
@@ -21,11 +20,9 @@ class AStarViewer extends AbstractViewer{
     AStarViewer(){
         super("A* Viewer", SCREEN_W, SCREEN_H);
 
-        obstacles = new BitGrid(W, H);
-
         a = new Point(4, 4);
         b = new Point(W / 2, H / 2);
-        obstacles.set(b);
+        obstacles[index(b.x, b.y)] = true;
     }
 
     static final int SCREEN_W = 1440;
@@ -37,7 +34,8 @@ class AStarViewer extends AbstractViewer{
 
     int[] parents = new int[W * H];
     float[] g = new float[W * H];
-    BitGrid obstacles, visited;
+    boolean[] obstacles = new boolean[W * H];
+    boolean[] visited = new boolean[W * H];
     Point a, b, current;
 
     @Override
@@ -51,26 +49,27 @@ class AStarViewer extends AbstractViewer{
             aStar(a.x, a.y, b.x, b.y);
         }
         System.out.println(stopwatch.millis()+"ms");
-        System.out.println(visited.cardinality());
 
+        int i = 0;
         for(int y = 0; y < H; y++){
             for(int x = 0; x < W; x++){
-                if(obstacles.get(x, y)){
+                if(obstacles[i]){
                     g2.setColor(new Color(100, 100, 100));
                     fillRect(g2, x, y);
-                } else if(visited.get(x, y)){
+                } else if(visited[i]){
                     g2.setColor(new Color(0, 0, 200, 100));
                     fillRect(g2, x, y);
                 }
+                i++;
             }
         }
         g2.setColor(new Color(200, 100, 200, 100));
 
         int start = index(a.x, a.y);
-        int current = index(b.x, b.y);
-        while(current != start){
-            fillRect(g2, current % W, current / W);
-            current = parents[current];
+        i = index(b.x, b.y);
+        while(i != start){
+            fillRect(g2, i % W, i / W);
+            i = parents[i];
         }
 
         g2.setColor(new Color(100, 100, 255));
@@ -90,7 +89,7 @@ class AStarViewer extends AbstractViewer{
     void aStar(int x1, int y1, int x2, int y2){
         int i1 = index(x1, y1);
         int i2 = index(x2, y2);
-        visited = new BitGrid(obstacles);
+        System.arraycopy(obstacles, 0, visited, 0, obstacles.length);
         Arrays.fill(g, Float.POSITIVE_INFINITY);
         g[i1] = 0;
         PriorityQueue pq = new PriorityQueue(1024);
@@ -99,17 +98,17 @@ class AStarViewer extends AbstractViewer{
         while(pq.size > 0){
             i1 = pq.points[0];
             pq.poll();
-            if(visited.get(i1))
+            if(visited[i1])
                 continue;
-            visited.set(i1);
+            visited[i1] = true;
             if(i1 == i2)
                 break;
             x1 = i1 % W;
             y1 = i1 / W;
-            boolean up    = y1 > 0     && !visited.get(i1 - W);
-            boolean down  = y1 < H - 1 && !visited.get(i1 + W);
-            boolean left  = x1 > 0     && !visited.get(i1 - 1);
-            boolean right = x1 < W - 1 && !visited.get(i1 + 1);
+            boolean up    = y1 > 0     && !visited[i1 - W];
+            boolean down  = y1 < H - 1 && !visited[i1 + W];
+            boolean left  = x1 > 0     && !visited[i1 - 1];
+            boolean right = x1 < W - 1 && !visited[i1 + 1];
 
             float gCost = g[i1] + 1;
             if(up)
@@ -123,15 +122,15 @@ class AStarViewer extends AbstractViewer{
 
             gCost = g[i1] + SQRT_2;
             if(up){
-                if(left && !visited.get(i1 - W - 1))
+                if(left && !visited[i1 - W - 1])
                     relax(pq, i1 - W - 1, x1 - 1, y1 - 1, x2, y2, i1, gCost);
-                if(right && !visited.get(i1 - W + 1))
+                if(right && !visited[i1 - W + 1])
                     relax(pq, i1 - W + 1, x1 + 1, y1 - 1, x2, y2, i1, gCost);
             }
             if(down){
-                if(left && !visited.get(i1 + W - 1))
+                if(left && !visited[i1 + W - 1])
                     relax(pq, i1 + W - 1, x1 - 1, y1 + 1, x2, y2, i1, gCost);
-                if(right && !visited.get(i1 + W + 1))
+                if(right && !visited[i1 + W + 1])
                     relax(pq, i1 + W + 1, x1 + 1, y1 + 1, x2, y2, i1, gCost);
             }
         }
@@ -201,18 +200,22 @@ class AStarViewer extends AbstractViewer{
     public void mouseDragged(MouseEvent e){
         int x = (int) Math.floor(1.0 * e.getX() / TILE_SIZE);
         int y = (int) Math.floor(1.0 * e.getY() / TILE_SIZE);
+        if(0 > x || 0 > y || x >= W || y >= H)
+            return;
+        int i = index(x, y);
         if(current != null){
-            if(obstacles.inBounds(x, y) && !obstacles.get(x, y)){
+            if(!obstacles[i]){
                 current.x = x;
                 current.y = y;
             }
-        } else if(obstacles.inBounds(x, y) && (x != a.x || y != a.y) && (x != b.x || y != b.y)){
-            switch(e.getButton()){
-                case MouseEvent.BUTTON1 -> obstacles.set(x, y, true);
-                case MouseEvent.BUTTON3 -> obstacles.set(x, y, false);
+        } else{
+            if((x != a.x || y != a.y) && (x != b.x || y != b.y)){
+                switch(e.getButton()){
+                    case MouseEvent.BUTTON1 -> obstacles[i] = true;
+                    case MouseEvent.BUTTON3 -> obstacles[i] = false;
+                }
             }
         }
-        mouseMoved(e);
         repaint();
     }
 
@@ -232,17 +235,17 @@ class AStarViewer extends AbstractViewer{
 
     @Override
     public void keyPressed(KeyEvent e){
-        if(e.getKeyCode() == KeyEvent.VK_SPACE && visited.get(b)){
-            int start = index(a.x, a.y);
-            int current = index(b.x, b.y);
-            if(current == start)
-                return;
-            while(parents[current] != start)
-                current = parents[current];
-            int x = current % W;
-            int y = current / W;
-            a.setLocation(x, y);
-            repaint();
-        }
+        int i = index(b.x, b.y);
+        if(e.getKeyCode() != KeyEvent.VK_SPACE || !visited[i])
+            return;
+        int start = index(a.x, a.y);
+        if(i == start)
+            return;
+        while(parents[i] != start)
+            i = parents[i];
+        int x = i % W;
+        int y = i / W;
+        a.setLocation(x, y);
+        repaint();
     }
 }
