@@ -33,8 +33,6 @@ class AStarViewer extends AbstractViewer{
     static final int TILE_SIZE = 8;
     static final int W = (int) Math.ceil(1.0 * SCREEN_W / TILE_SIZE);
     static final int H = (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE);
-    static final int[][] CARDINALS = new int[][]{{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
-    static final int[][] DIAGONALS = new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
     static final float SQRT_2 = (float) Math.sqrt(2.0);
 
     final int[] parents = new int[W * H];
@@ -100,40 +98,42 @@ class AStarViewer extends AbstractViewer{
 
         while(pq.size > 0){
             current = pq.points[0];
-            int x = current % W;
-            int y = current / W;
             pq.poll();
             if(visited.get(current))
                 continue;
             visited.set(current);
             if(current == target)
                 break;
+            int x = current % W;
+            int y = current / W;
+            boolean up = y > 0 && !visited.get(current - W);
+            boolean down = y < H - 1 && !visited.get(current + W);
+            boolean left = x > 0 && !visited.get(current - 1);
+            boolean right = x < W - 1 && !visited.get(current + 1);
+
             float gCost = g[current] + 1;
-            for(int[] dir : CARDINALS){
-                int adjX = x + dir[0];
-                int adjY = y + dir[1];
-                if(!visited.inBounds(adjX, adjY))
-                    continue;
-                int i = index(adjX, adjY);
-                if(visited.get(i))
-                    continue;
-                search(pq, adjX, adjY, i, b.x, b.y, current, gCost);
-            }
+            if(up)
+                relax(pq, current - W, x, y - 1, b.x, b.y, current, gCost);
+            if(down)
+                relax(pq, current + W, x, y + 1, b.x, b.y, current, gCost);
+            if(left)
+                relax(pq, current - 1, x - 1, y, b.x, b.y, current, gCost);
+            if(right)
+                relax(pq, current + 1, x + 1, y, b.x, b.y, current, gCost);
+
             gCost = g[current] + SQRT_2;
-            for(int[] dir : DIAGONALS){
-                int adjX = x + dir[0];
-                int adjY = y + dir[1];
-                if(!visited.inBounds(adjX, adjY) || visited.get(adjX, y) || visited.get(x, adjY))
-                    continue;
-                int i = index(adjX, adjY);
-                if(visited.get(i))
-                    continue;
-                search(pq, adjX, adjY, i, b.x, b.y, current, gCost);
-            }
+            if(up && left && !visited.get(current - W - 1))
+                relax(pq, current - W - 1, x - 1, y - 1, b.x, b.y, current, gCost);
+            if(up && right && !visited.get(current - W + 1))
+                relax(pq, current - W + 1, x + 1, y - 1, b.x, b.y, current, gCost);
+            if(down && left && !visited.get(current + W - 1))
+                relax(pq, current + W - 1, x - 1, y + 1, b.x, b.y, current, gCost);
+            if(down && right && !visited.get(current + W + 1))
+                relax(pq, current + W + 1, x + 1, y + 1, b.x, b.y, current, gCost);
         }
     }
 
-    void search(PriorityQueue pq, int x, int y, int i, int targetX, int targetY, int parent, float gCost){
+    void relax(PriorityQueue pq, int i, int x, int y, int targetX, int targetY, int parent, float gCost){
         if(gCost < g[i]){
             parents[i] = parent;
             g[i] = gCost;
