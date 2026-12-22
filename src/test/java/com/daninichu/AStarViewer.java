@@ -35,8 +35,8 @@ class AStarViewer extends AbstractViewer{
     static final int H = (int) Math.ceil(1.0 * SCREEN_H / TILE_SIZE);
     static final float SQRT_2 = (float) Math.sqrt(2.0);
 
-    final int[] parents = new int[W * H];
-    final float[] g = new float[W * H];
+    int[] parents = new int[W * H];
+    float[] g = new float[W * H];
     BitGrid obstacles, visited;
     Point a, b, current;
 
@@ -46,9 +46,9 @@ class AStarViewer extends AbstractViewer{
         Graphics2D g2 = (Graphics2D) g;
 
         Stopwatch stopwatch = new Stopwatch();
-        aStar(a, b);
+        aStar(a.x, a.y, b.x, b.y);
         for(int i = 0; i < 100; i++){
-            aStar(a, b);
+            aStar(a.x, a.y, b.x, b.y);
         }
         System.out.println(stopwatch.millis()+"ms");
         System.out.println(visited.cardinality());
@@ -87,57 +87,61 @@ class AStarViewer extends AbstractViewer{
         return y * W + x;
     }
 
-    void aStar(Point a, Point b){
-        int current = index(a.x, a.y);
-        int target = index(b.x, b.y);
+    void aStar(int x1, int y1, int x2, int y2){
+        int i1 = index(x1, y1);
+        int i2 = index(x2, y2);
         visited = new BitGrid(obstacles);
         Arrays.fill(g, Float.POSITIVE_INFINITY);
-        g[current] = 0;
+        g[i1] = 0;
         PriorityQueue pq = new PriorityQueue(1024);
-        pq.add(current, 0);
+        pq.add(i1, 0);
 
         while(pq.size > 0){
-            current = pq.points[0];
+            i1 = pq.points[0];
             pq.poll();
-            if(visited.get(current))
+            if(visited.get(i1))
                 continue;
-            visited.set(current);
-            if(current == target)
+            visited.set(i1);
+            if(i1 == i2)
                 break;
-            int x = current % W;
-            int y = current / W;
-            boolean up = y > 0 && !visited.get(current - W);
-            boolean down = y < H - 1 && !visited.get(current + W);
-            boolean left = x > 0 && !visited.get(current - 1);
-            boolean right = x < W - 1 && !visited.get(current + 1);
+            x1 = i1 % W;
+            y1 = i1 / W;
+            boolean up    = y1 > 0     && !visited.get(i1 - W);
+            boolean down  = y1 < H - 1 && !visited.get(i1 + W);
+            boolean left  = x1 > 0     && !visited.get(i1 - 1);
+            boolean right = x1 < W - 1 && !visited.get(i1 + 1);
 
-            float gCost = g[current] + 1;
+            float gCost = g[i1] + 1;
             if(up)
-                relax(pq, current - W, x, y - 1, b.x, b.y, current, gCost);
+                relax(pq, i1 - W, x1, y1 - 1, x2, y2, i1, gCost);
             if(down)
-                relax(pq, current + W, x, y + 1, b.x, b.y, current, gCost);
+                relax(pq, i1 + W, x1, y1 + 1, x2, y2, i1, gCost);
             if(left)
-                relax(pq, current - 1, x - 1, y, b.x, b.y, current, gCost);
+                relax(pq, i1 - 1, x1 - 1, y1, x2, y2, i1, gCost);
             if(right)
-                relax(pq, current + 1, x + 1, y, b.x, b.y, current, gCost);
+                relax(pq, i1 + 1, x1 + 1, y1, x2, y2, i1, gCost);
 
-            gCost = g[current] + SQRT_2;
-            if(up && left && !visited.get(current - W - 1))
-                relax(pq, current - W - 1, x - 1, y - 1, b.x, b.y, current, gCost);
-            if(up && right && !visited.get(current - W + 1))
-                relax(pq, current - W + 1, x + 1, y - 1, b.x, b.y, current, gCost);
-            if(down && left && !visited.get(current + W - 1))
-                relax(pq, current + W - 1, x - 1, y + 1, b.x, b.y, current, gCost);
-            if(down && right && !visited.get(current + W + 1))
-                relax(pq, current + W + 1, x + 1, y + 1, b.x, b.y, current, gCost);
+            gCost = g[i1] + SQRT_2;
+            if(up){
+                if(left && !visited.get(i1 - W - 1))
+                    relax(pq, i1 - W - 1, x1 - 1, y1 - 1, x2, y2, i1, gCost);
+                if(right && !visited.get(i1 - W + 1))
+                    relax(pq, i1 - W + 1, x1 + 1, y1 - 1, x2, y2, i1, gCost);
+            }
+            if(down){
+                if(left && !visited.get(i1 + W - 1))
+                    relax(pq, i1 + W - 1, x1 - 1, y1 + 1, x2, y2, i1, gCost);
+                if(right && !visited.get(i1 + W + 1))
+                    relax(pq, i1 + W + 1, x1 + 1, y1 + 1, x2, y2, i1, gCost);
+            }
         }
     }
 
-    void relax(PriorityQueue pq, int i, int x, int y, int targetX, int targetY, int parent, float gCost){
+    void relax(PriorityQueue pq, int i, int x1, int y1, int x2, int y2, int p, float gCost){
         if(gCost < g[i]){
-            parents[i] = parent;
+            parents[i] = p;
             g[i] = gCost;
-            float hCost = (float) Point2D.distance(x, y, targetX, targetY);
+            float hCost = (float) Point2D.distance(x1, y1, x2, y2);
             pq.add(i, gCost + hCost);
         }
     }
