@@ -180,8 +180,7 @@ class AStarViewer extends AbstractViewer{
                 int parent = (index - 1) >>> 1;
                 if(priority >= priorities[parent])
                     break;
-                indexes[keys[parent]] = index;
-                keys[index] = keys[parent];
+                indexes[keys[index] = keys[parent]] = index;
                 priorities[index] = priorities[parent];
                 index = parent;
             }
@@ -204,13 +203,11 @@ class AStarViewer extends AbstractViewer{
                     smallest = priorities[right] < priorities[smallest]? right : smallest;
                 if(priorities[smallest] >= priority)
                     break;
-                indexes[keys[smallest]] = index;
-                keys[index] = keys[smallest];
+                indexes[keys[index] = keys[smallest]] = index;
                 priorities[index] = priorities[smallest];
                 index = smallest;
             }
-            indexes[keys[n]] = index;
-            keys[index] = keys[n];
+            indexes[keys[index] = keys[n]] = index;
             priorities[index] = priority;
             return result;
         }
@@ -228,12 +225,10 @@ class AStarViewer extends AbstractViewer{
                 current.x = x;
                 current.y = y;
             }
-        } else{
-            if((x != a.x || y != a.y) && (x != b.x || y != b.y)){
-                switch(e.getButton()){
-                    case MouseEvent.BUTTON1 -> obstacles[i] = true;
-                    case MouseEvent.BUTTON3 -> obstacles[i] = false;
-                }
+        } else if((x != a.x || y != a.y) && (x != b.x || y != b.y)){
+            switch(e.getButton()){
+                case MouseEvent.BUTTON1 -> obstacles[i] = true;
+                case MouseEvent.BUTTON3 -> obstacles[i] = false;
             }
         }
         repaint();
