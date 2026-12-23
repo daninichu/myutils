@@ -51,6 +51,7 @@ class AStarViewer extends AbstractViewer{
         System.out.println(stopwatch.millis()+"ms");
 
         int i = 0;
+        int j = 0;
         for(int y = 0; y < H; y++){
             for(int x = 0; x < W; x++){
                 if(obstacles[i]){
@@ -59,10 +60,12 @@ class AStarViewer extends AbstractViewer{
                 } else if(visited[i]){
                     g2.setColor(new Color(0, 0, 200, 100));
                     fillRect(g2, x, y);
+                    j++;
                 }
                 i++;
             }
         }
+        System.out.println("visited, its, n: \n" + j +", "+ it+", "+ n);
         g2.setColor(new Color(200, 100, 200, 100));
 
         int start = index(a.x, a.y);
@@ -86,6 +89,7 @@ class AStarViewer extends AbstractViewer{
         return y * W + x;
     }
 
+    int it,n;
     void aStar(int x1, int y1, int x2, int y2){
         int i1 = index(x1, y1);
         int i2 = index(x2, y2);
@@ -95,9 +99,11 @@ class AStarViewer extends AbstractViewer{
         PriorityQueue pq = new PriorityQueue(1024);
         pq.add(i1, 0);
 
+        it=n=0;
         while(pq.size > 0){
-            i1 = pq.points[0];
-            pq.poll();
+            it++;
+            n = Math.max(n, pq.size);
+            i1 = pq.poll();
             if(visited[i1])
                 continue;
             visited[i1] = true;
@@ -147,35 +153,46 @@ class AStarViewer extends AbstractViewer{
 
     static class PriorityQueue{
         int size;
-        int[] points;
+        int[] indexes;
+        int[] keys;
         float[] priorities;
 
         PriorityQueue(int capacity){
-            points = new int[capacity];
+            indexes = new int[W * H];
+            Arrays.fill(indexes, -1);
+            keys = new int[capacity];
             priorities = new float[capacity];
         }
 
-        void add(int i, float priority){
-            int n = size++;
-            if(n >= priorities.length){
-                int newCapacity = n << 1;
-                points = Arrays.copyOf(points, newCapacity);
-                priorities = Arrays.copyOf(priorities, newCapacity);
+        void add(int key, float priority){
+            int index = indexes[key];
+            if(index <= -1){
+                index = size++;
+                if(index >= priorities.length){
+                    int newCapacity = index << 1;
+                    keys = Arrays.copyOf(keys, newCapacity);
+                    priorities = Arrays.copyOf(priorities, newCapacity);
+                }
+            } else if(priority >= priorities[index]){
+                return;
             }
-            int index = n;
             while(index > 0){
                 int parent = (index - 1) >>> 1;
                 if(priority >= priorities[parent])
                     break;
-                points[index] = points[parent];
+                indexes[keys[parent]] = index;
+                keys[index] = keys[parent];
                 priorities[index] = priorities[parent];
                 index = parent;
             }
-            points[index] = i;
+            indexes[key] = index;
+            keys[index] = key;
             priorities[index] = priority;
         }
 
-        void poll(){
+        int poll(){
+            int result = keys[0];
+            indexes[result] = -1;
             int n = --size;
             float priority = priorities[n];
             int index = 0;
@@ -187,12 +204,15 @@ class AStarViewer extends AbstractViewer{
                     smallest = priorities[right] < priorities[smallest]? right : smallest;
                 if(priorities[smallest] >= priority)
                     break;
-                points[index] = points[smallest];
+                indexes[keys[smallest]] = index;
+                keys[index] = keys[smallest];
                 priorities[index] = priorities[smallest];
                 index = smallest;
             }
-            points[index] = points[n];
+            indexes[keys[n]] = index;
+            keys[index] = keys[n];
             priorities[index] = priority;
+            return result;
         }
     }
 
